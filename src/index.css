@@ -9,8 +9,6 @@
   --color-sunlight: #fff0c9;
   --color-leaf: #0b7550;
   --color-leaf-light: #def5ea;
-  --color-violet: #6941a5;
-  --color-violet-light: #eee6fb;
   --font-sans: 'Roboto Condensed Variable', 'Roboto Condensed';
 }
 
@@ -40,6 +38,24 @@
   :focus-visible {
     outline: 3px solid var(--color-sun);
     outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .checkbox {
+    appearance: none;
+    flex: none;
+    width: 1.875rem;
+    height: 1.875rem;
+    border: 2px solid var(--color-ink-soft);
+    border-radius: 0.5rem;
+    background: #fff center / 1.25rem no-repeat;
+    cursor: pointer;
+  }
+  .checkbox:checked {
+    border-color: var(--color-leaf);
+    background-color: var(--color-leaf);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4 10.500 4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
 }
 

@@ -16,10 +16,10 @@ export type Job = {
 
 export const checkedOn = '2026-12-30'
 
-export const groups: { id: Group; name: string; emoji: string; note: string }[] = [
-  { id: 'first', name: 'Apply first', emoji: '⭐', note: 'Closest match to your background.' },
-  { id: 'next', name: 'Apply next', emoji: '🚀', note: 'Good roles that ask for a bit more, or something slightly different.' },
-  { id: 'remote', name: 'Remote', emoji: '🏡', note: 'Open to people living in Egypt.' },
+export const groups: { id: Group; name: string; note: string }[] = [
+  { id: 'first', name: 'Apply first', note: 'Closest match to your background.' },
+  { id: 'next', name: 'Apply next', note: 'Good roles that ask for a bit more, or something slightly different.' },
+  { id: 'remote', name: 'Remote', note: 'Open to people living in Egypt.' },
 ]
 
 export const jobs: Job[] = [
