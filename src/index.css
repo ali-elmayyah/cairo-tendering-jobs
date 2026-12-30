@@ -2,22 +2,22 @@
 
 @theme {
   --color-page: #ffffff;
-  --color-tint: #eef3ff;
-  --color-tint-strong: #dfe8ff;
-  --color-line: #d5deef;
-  --color-ink: #10204a;
-  --color-ink-soft: #4d5c80;
-  --color-head: #1a3478;
-  --color-head-ink: #ffffff;
-  --color-action: #1b4fe0;
-  --color-action-hover: #1540bd;
+  --color-tint: #fdf0f4;
+  --color-tint-strong: #fbe1ea;
+  --color-line: #f0d5df;
+  --color-ink: #3d1229;
+  --color-ink-soft: #7a4b61;
+  --color-head: #f9c9d9;
+  --color-head-ink: #3d1229;
+  --color-action: #6b1f45;
+  --color-action-hover: #571637;
   --color-action-ink: #ffffff;
-  --color-link: #1b4fe0;
-  --color-urgent: #c02a14;
+  --color-link: #8a2558;
+  --color-urgent: #c4201d;
   --color-leaf: #0b7550;
-  --color-toast: #10204a;
+  --color-toast: #3d1229;
   --color-toast-ink: #ffffff;
-  --color-toast-link: #a9c1ff;
+  --color-toast-link: #f9c9d9;
   --font-sans: 'Roboto Condensed Variable', 'Roboto Condensed';
 }
 
@@ -28,23 +28,23 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-page: #0b1530;
-    --color-tint: #172549;
-    --color-tint-strong: #203260;
-    --color-line: #2b3b66;
-    --color-ink: #edf2ff;
-    --color-ink-soft: #a8b7da;
-    --color-head: #142148;
-    --color-head-ink: #ffffff;
-    --color-action: #9db8ff;
-    --color-action-hover: #bccfff;
-    --color-action-ink: #10204a;
-    --color-link: #a9c1ff;
+    --color-page: #200d18;
+    --color-tint: #351a29;
+    --color-tint-strong: #472438;
+    --color-line: #553046;
+    --color-ink: #fdeff4;
+    --color-ink-soft: #d3a9bc;
+    --color-head: #f9c9d9;
+    --color-head-ink: #3d1229;
+    --color-action: #f9c9d9;
+    --color-action-hover: #fddfe9;
+    --color-action-ink: #3d1229;
+    --color-link: #f9c9d9;
     --color-urgent: #ff9a85;
     --color-leaf: #5fd6a6;
-    --color-toast: #edf2ff;
-    --color-toast-ink: #10204a;
-    --color-toast-link: #1b4fe0;
+    --color-toast: #fdeff4;
+    --color-toast-ink: #3d1229;
+    --color-toast-link: #8a2558;
   }
 }
 
@@ -120,7 +120,7 @@
     height: 1.125rem;
     flex: 1;
     border-radius: 2px;
-    background: color-mix(in srgb, var(--color-head-ink) 24%, transparent);
+    background: color-mix(in srgb, var(--color-head-ink) 16%, transparent);
     transition: background-color 400ms var(--ease);
   }
   .cell-on {
@@ -247,7 +247,7 @@
     translate: 0 0;
   }
   .sheet::backdrop {
-    background: rgb(8 16 40 / 0.55);
+    background: rgb(42 12 27 / 0.55);
     opacity: 0;
     transition:
       opacity 320ms var(--ease),
