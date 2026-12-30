@@ -1,30 +1,74 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-night: #17305f;
-  --color-day: #edf3fc;
-  --color-ink: #16264a;
-  --color-ink-soft: #4d5d80;
-  --color-sun: #ffb82e;
-  --color-sunlight: #fff0c9;
+  --color-page: #ffffff;
+  --color-tint: #eef3ff;
+  --color-tint-strong: #dfe8ff;
+  --color-line: #d5deef;
+  --color-ink: #10204a;
+  --color-ink-soft: #4d5c80;
+  --color-head: #ffc62b;
+  --color-head-ink: #10204a;
+  --color-action: #1b4fe0;
+  --color-action-hover: #1540bd;
+  --color-action-ink: #ffffff;
+  --color-link: #1b4fe0;
+  --color-urgent: #c02a14;
   --color-leaf: #0b7550;
-  --color-leaf-light: #def5ea;
+  --color-toast: #10204a;
+  --color-toast-ink: #ffffff;
+  --color-toast-link: #ffc62b;
   --font-sans: 'Roboto Condensed Variable', 'Roboto Condensed';
+}
+
+:root {
+  color-scheme: light dark;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #0b1530;
+    --color-tint: #172549;
+    --color-tint-strong: #203260;
+    --color-line: #2b3b66;
+    --color-ink: #edf2ff;
+    --color-ink-soft: #a8b7da;
+    --color-head: #142148;
+    --color-head-ink: #ffcb3d;
+    --color-action: #ffcb3d;
+    --color-action-hover: #ffda75;
+    --color-action-ink: #10204a;
+    --color-link: #a9c1ff;
+    --color-urgent: #ff9a85;
+    --color-leaf: #5fd6a6;
+    --color-toast: #edf2ff;
+    --color-toast-ink: #10204a;
+    --color-toast-link: #1b4fe0;
+  }
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Phones have no fixed scrollbar, so locking the page there does not move anything. */
+  @media (pointer: coarse) {
+    html:has(dialog[open]) {
+      overflow: hidden;
+    }
   }
   body {
-    background: var(--color-day);
+    background: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 1.125rem;
     line-height: 1.45;
     -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    cursor: pointer;
   }
   h1,
   h2,
@@ -32,35 +76,265 @@
     text-wrap: balance;
   }
   p,
-  dd {
+  li {
     text-wrap: pretty;
   }
   :focus-visible {
-    outline: 3px solid var(--color-sun);
-    outline-offset: 3px;
+    outline: 3px solid var(--color-link);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  .checkbox {
-    appearance: none;
+  .no-bar {
+    scrollbar-width: none;
+  }
+  .press {
+    transition:
+      scale 150ms var(--ease),
+      background-color 150ms var(--ease);
+  }
+  .press:active {
+    scale: 0.96;
+  }
+
+  .primary {
+    display: inline-flex;
+    min-height: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 1rem;
+    background: var(--color-action);
+    color: var(--color-action-ink);
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  @media (hover: hover) {
+    .primary:hover {
+      background: var(--color-action-hover);
+    }
+  }
+
+  /* One cell for each job. They fill up as jobs get ticked. */
+  .cell {
+    height: 1.125rem;
+    flex: 1;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-head-ink) 16%, transparent);
+    transition: background-color 400ms var(--ease);
+  }
+  .cell-on {
+    background: var(--color-head-ink);
+  }
+
+  .view {
+    min-height: 3.25rem;
+    border-bottom: 3px solid transparent;
+    color: var(--color-ink-soft);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .view[aria-pressed='true'] {
+    border-color: var(--color-action);
+    color: var(--color-ink);
+  }
+
+  .chip {
+    display: inline-flex;
+    min-height: 2.75rem;
     flex: none;
-    width: 1.875rem;
-    height: 1.875rem;
-    border: 2px solid var(--color-ink-soft);
-    border-radius: 0.5rem;
-    background: #fff center / 1.25rem no-repeat;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 999px;
+    background: var(--color-tint);
+    padding-inline: 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  @media (hover: hover) {
+    .chip:hover {
+      background: var(--color-tint-strong);
+    }
+  }
+  .chip[aria-pressed='true'] {
+    background: var(--color-action);
+    color: var(--color-action-ink);
+  }
+
+  .row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  /* The whole row opens the job. The tick sits above this layer. */
+  .cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .cover:focus-visible {
+    outline: none;
+  }
+  .cover:focus-visible::after {
+    outline: 3px solid var(--color-link);
+    outline-offset: -3px;
+  }
+
+  /* The box is 28px, inside a 48px touch area. */
+  .tick {
+    position: relative;
+    width: 3rem;
+    height: 3rem;
+    flex: none;
+    margin-left: -0.625rem;
+    appearance: none;
     cursor: pointer;
   }
-  .checkbox:checked {
+  .tick::before,
+  .tick::after {
+    content: '';
+    position: absolute;
+    inset: 0.625rem;
+    border-radius: 0.5rem;
+  }
+  .tick::before {
+    border: 2px solid var(--color-ink-soft);
+    transition:
+      background-color 150ms var(--ease),
+      border-color 150ms var(--ease);
+  }
+  .tick::after {
+    background: var(--color-page);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='m7 14.500 5 5 9.500-11' fill='none' stroke='%23000' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    opacity: 0;
+    scale: 0.4;
+    transition:
+      scale 200ms var(--ease),
+      opacity 150ms var(--ease);
+  }
+  .tick:checked::before {
     border-color: var(--color-leaf);
-    background-color: var(--color-leaf);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4 10.500 4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background: var(--color-leaf);
+  }
+  .tick:checked::after {
+    opacity: 1;
+    scale: 1;
+  }
+
+  /* Slides up from the bottom on a phone, in from the right on a wide screen. */
+  .sheet {
+    --away: 0 100%;
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 88dvh;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 1.5rem 1.5rem 0 0;
+    background: var(--color-page);
+    color: var(--color-ink);
+    translate: var(--away);
+    transition:
+      translate 320ms var(--ease),
+      overlay 320ms allow-discrete,
+      display 320ms allow-discrete;
+  }
+  .sheet[open] {
+    translate: 0 0;
+  }
+  .sheet::backdrop {
+    background: rgb(8 16 40 / 0.55);
+    opacity: 0;
+    transition:
+      opacity 320ms var(--ease),
+      overlay 320ms allow-discrete,
+      display 320ms allow-discrete;
+  }
+  .sheet[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .sheet[open] {
+      translate: var(--away);
+    }
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  @media (min-width: 48rem) {
+    .sheet {
+      --away: 100% 0;
+      inset: 0 0 0 auto;
+      width: 30rem;
+      height: 100dvh;
+      max-height: none;
+      border-radius: 0;
+    }
+  }
+
+  .toast {
+    position: fixed;
+    inset: auto 1rem calc(1rem + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: flex;
+    max-width: 28rem;
+    align-items: center;
+    margin-inline: auto;
+    border-radius: 1rem;
+    background: var(--color-toast);
+    color: var(--color-toast-ink);
+    padding: 0.25rem 0.5rem 0.25rem 1.25rem;
+    opacity: 0;
+    pointer-events: none;
+    translate: 0 0.75rem;
+    transition:
+      opacity 200ms var(--ease),
+      translate 200ms var(--ease);
+  }
+  .toast-on {
+    opacity: 1;
+    pointer-events: auto;
+    translate: 0 0;
+  }
+
+  .wave {
+    display: inline-block;
+    transform-origin: 70% 75%;
+    animation: wave 900ms ease-in-out 400ms 2;
   }
 }
 
+@keyframes wave {
+  50% {
+    rotate: 18deg;
+  }
+}
+
+.bar {
+  view-transition-name: bar;
+}
+.toast {
+  view-transition-name: toast;
+}
+::view-transition-group(*) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+::view-transition-group(bar),
+::view-transition-group(toast) {
+  z-index: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
   }
 }

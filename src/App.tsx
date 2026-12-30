@@ -1,128 +1,141 @@
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { ClosingSoon } from './components/ClosingSoon'
+import { Controls, matches, noFilters, type Filters, type View } from './components/Controls'
+import { Header } from './components/Header'
+import { JobRow } from './components/JobRow'
+import { JobSheet } from './components/JobSheet'
+import { daysLeft, formatDate, isClosed } from './dates'
 import { checkedOn, groups, jobs, type Job } from './jobs'
 import { useApplied } from './useApplied'
+import { useOpenJob } from './useOpenJob'
 
-const day = 86_400_000
-
-const formatDate = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
-
-const daysLeft = (iso: string) => Math.ceil((new Date(`${iso}T23:59:59`).getTime() - Date.now()) / day)
-
-function Closing({ iso }: { iso: string }) {
-  const left = daysLeft(iso)
-  if (left < 0) return <span className="font-semibold text-ink">Closed {formatDate(iso)}</span>
-  if (left <= 30)
-    return (
-      <span className="rounded-full bg-sunlight px-2.5 py-0.5 font-semibold text-ink">Closes {formatDate(iso)}</span>
-    )
-  return <span>Closes {formatDate(iso)}</span>
+/** Slides the rows to their new places where the browser can do it. */
+function moveRows(update: () => void) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return update()
+  document.startViewTransition(() => flushSync(update))
 }
 
-function JobCard({ job, applied, onToggle }: { job: Job; applied: boolean; onToggle: () => void }) {
-  return (
-    <li className={`flex flex-col rounded-3xl p-5 sm:p-6 ${applied ? 'bg-leaf-light' : 'bg-white'}`}>
-      <h3 className="text-[1.625rem] font-bold leading-[1.1]">{job.title}</h3>
-      <p className="mt-2 text-lg font-medium">{job.employer}</p>
-      <p className="text-ink-soft">{job.place}</p>
-      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-ink-soft">
-        <span>{job.posted ? `Posted ${formatDate(job.posted)}` : 'No posting date'}</span>
-        {job.closes && <Closing iso={job.closes} />}
-      </p>
-
-      <dl className="mt-4 space-y-3">
-        <div>
-          <dt className="font-bold">Why it fits you</dt>
-          <dd>{job.fit}</dd>
-        </div>
-        <div>
-          <dt className="font-bold">Be ready for</dt>
-          <dd>{job.gap}</dd>
-        </div>
-      </dl>
-
-      <div className="mt-auto flex items-center gap-3 pt-5">
-        <a
-          href={job.url}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Open job: ${job.title}, ${job.employer}`}
-          className="flex min-h-13 flex-1 items-center justify-center rounded-2xl bg-night px-4 text-lg font-semibold text-white hover:bg-[#24457f]"
-        >
-          Open job
-        </a>
-        <label className="flex min-h-13 flex-1 cursor-pointer select-none items-center justify-center gap-3 rounded-2xl text-lg font-semibold">
-          <input
-            type="checkbox"
-            checked={applied}
-            onChange={onToggle}
-            aria-label={`Applied to ${job.title}, ${job.employer}`}
-            className="checkbox"
-          />
-          Applied
-        </label>
-      </div>
-    </li>
-  )
-}
+const byClosing = (a: Job, b: Job) => (daysLeft(a) ?? 0) - (daysLeft(b) ?? 0)
 
 export default function App() {
-  const { applied, toggle } = useApplied()
-  const count = jobs.filter((job) => applied.has(job.id)).length
-  const shown = groups
-    .map((group) => ({ ...group, list: jobs.filter((job) => job.group === group.id) }))
-    .filter((group) => group.list.length > 0)
+  const { applied, setApplied } = useApplied()
+  const { openId, open, close } = useOpenJob()
+  const [view, setView] = useState<View>('todo')
+  const [filters, setFilters] = useState<Filters>(noFilters)
+  // A row that was just ticked stays for a moment, so the tick can be seen before it leaves.
+  const [leaving, setLeaving] = useState<string>()
+  const [undo, setUndo] = useState<Job>()
+  const listTop = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(() => moveRows(() => setLeaving(undefined)), 450)
+    return () => clearTimeout(timer)
+  }, [leaving])
+
+  useEffect(() => {
+    if (!undo) return
+    const timer = setTimeout(() => setUndo(undefined), 7000)
+    return () => clearTimeout(timer)
+  }, [undo])
+
+  const isApplied = (job: Job) => job.id in applied
+  const todo = jobs.filter((job) => !isApplied(job) && !isClosed(job))
+  const done = jobs.filter(isApplied)
+  const closingSoon = todo.filter((job) => (daysLeft(job) ?? 99) <= 14).sort(byClosing)
+
+  const inTodo = (job: Job) => !isApplied(job) || job.id === leaving
+  const visible = jobs.filter((job) => (view === 'todo' ? inTodo(job) : isApplied(job)) && matches(job, filters))
+  const sections =
+    view === 'applied'
+      ? [{ id: 'applied', name: '', note: '', list: visible }]
+      : [
+          ...groups.map((group) => ({ ...group, list: visible.filter((job) => job.group === group.id && !isClosed(job)) })),
+          { id: 'closed', name: 'Closed', note: 'The closing date has passed.', list: visible.filter(isClosed) },
+        ]
+
+  const tickRow = (job: Job, on: boolean) => {
+    if (on) {
+      setApplied(job.id, true)
+      setLeaving(job.id)
+      setUndo(job)
+    } else {
+      moveRows(() => setApplied(job.id, false))
+      setUndo(undefined)
+    }
+  }
+
+  /** Changes what is listed and brings its first row back into view. */
+  const show = (change: () => void) => {
+    flushSync(change)
+    const top = listTop.current?.getBoundingClientRect().top ?? 0
+    if (top < 0) listTop.current?.scrollIntoView()
+  }
 
   return (
     <>
-      <header className="bg-night text-white">
-        <div className="mx-auto max-w-5xl px-5 pb-9 pt-12 sm:px-8 sm:pb-12 sm:pt-16">
-          <h1 className="text-[3.5rem] font-extrabold leading-[0.95] tracking-tight sm:text-7xl">
-            Hello Menna <span aria-hidden="true">👋</span>
-          </h1>
-          <p className="mt-4 max-w-[30ch] text-[1.375rem] leading-snug">
-            Here are {jobs.length} jobs for you. The best ones are at the top.
-          </p>
-          <p className="mt-4 text-lg font-semibold text-sun" aria-live="polite">
-            {count === 0 ? 'Tick each job once you apply.' : `You applied to ${count} of ${jobs.length}.`}
-          </p>
+      <Header applied={applied} />
+      <main>
+        <ClosingSoon list={closingSoon} onOpen={open} />
+
+        <div ref={listTop} />
+        <Controls
+          view={view}
+          counts={{ todo: todo.length, applied: done.length }}
+          filters={filters}
+          onView={(next) => show(() => setView(next))}
+          onFilters={(next) => show(() => setFilters(next))}
+        />
+
+        <div className="mx-auto min-h-[70vh] max-w-6xl px-5 pb-12 sm:px-8">
+          <h2 className="sr-only">{view === 'todo' ? 'Jobs to do' : 'Jobs you applied to'}</h2>
+          {sections.map(
+            (section) =>
+              section.list.length > 0 && (
+                <section key={section.id} aria-label={section.name || undefined} className="pt-7 first-of-type:pt-6">
+                  {section.name && (
+                    <>
+                      <h2 className="text-3xl font-extrabold leading-tight tracking-tight">{section.name}</h2>
+                      <p className="text-ink-soft">{section.note}</p>
+                    </>
+                  )}
+                  <ul className="mt-2 lg:grid lg:grid-cols-2 lg:gap-x-12">
+                    {section.list.map((job) => (
+                      <JobRow
+                        key={job.id}
+                        job={job}
+                        appliedOn={applied[job.id]}
+                        onTick={(on) => tickRow(job, on)}
+                        onOpen={() => open(job.id)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ),
+          )}
+
+          {visible.length === 0 && (
+            <div className="py-14 text-center">
+              {view === 'applied' && done.length === 0 ? (
+                <p className="mx-auto max-w-[26ch] text-xl">Jobs you tick will show up here, with the day you applied.</p>
+              ) : (
+                <>
+                  <p className="text-xl">No jobs match these filters.</p>
+                  <button type="button" onClick={() => show(() => setFilters(noFilters))} className="primary press mt-5 px-7">
+                    Clear filters
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
-      </header>
+      </main>
 
-      <nav aria-label="Job groups" className="sticky top-0 z-10 bg-day">
-        <ul className="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] sm:px-8">
-          {shown.map((group) => (
-            <li key={group.id}>
-              <a
-                href={`#${group.id}`}
-                className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 text-base font-semibold hover:bg-[#dbe6f8] sm:px-4 sm:text-lg"
-              >
-                {group.name} <span className="font-normal text-ink-soft">{group.list.length}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      <main className="mx-auto max-w-5xl px-4 pb-16 sm:px-8">
-        {shown.map((group) => (
-          <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`} className="pt-7">
-            <h2 id={`${group.id}-title`} className="px-1 text-4xl font-extrabold leading-tight tracking-tight">
-              {group.name}
-            </h2>
-            <p className="px-1 text-ink-soft">{group.note}</p>
-            <ul className="mt-4 grid gap-4 md:grid-cols-2">
-              {group.list.map((job) => (
-                <JobCard key={job.id} job={job} applied={applied.has(job.id)} onToggle={() => toggle(job.id)} />
-              ))}
-            </ul>
-          </section>
-        ))}
-
-        <section aria-labelledby="tips" className="mt-12 rounded-3xl bg-night px-6 py-8 text-white sm:px-8">
-          <h2 id="tips" className="text-3xl font-extrabold leading-tight">
-            Before you apply
-          </h2>
-          <ul className="mt-4 max-w-[62ch] space-y-3">
+      <footer className="bg-tint">
+        <div className="mx-auto max-w-6xl px-5 pb-28 pt-10 sm:px-8">
+          <h2 className="text-3xl font-extrabold leading-tight tracking-tight">Before you apply</h2>
+          <ul className="mt-4 max-w-[60ch] list-disc space-y-2.5 pl-5">
             <li>A few months short of the experience they ask for? Apply anyway.</li>
             <li>For tendering jobs, put your tenders and proposals on the first page of your CV.</li>
             <li>Never pay a fee to apply, interview or be hired.</li>
@@ -130,13 +143,35 @@ export default function App() {
           <p className="mt-7 text-2xl font-bold">
             Good luck, Menna! <span aria-hidden="true">🍀</span>
           </p>
-        </section>
+          <p className="mt-7 max-w-[60ch] text-base text-ink-soft">
+            Jobs last checked on {formatDate(checkedOn)}. A job can close at any time, so read its page first. Your ticks
+            are saved only in this browser.
+          </p>
+        </div>
+      </footer>
 
-        <p className="mt-6 max-w-[62ch] px-1 text-base text-ink-soft">
-          Job pages checked on {formatDate(checkedOn)} 2026. A job can close at any time, so read the page first. Your
-          ticks are saved only in this browser.
-        </p>
-      </main>
+      <JobSheet
+        job={jobs.find((job) => job.id === openId)}
+        appliedOn={openId === undefined ? undefined : applied[openId]}
+        onTick={setApplied}
+        onConfirm={(id) => {
+          setApplied(id, true)
+          setUndo(jobs.find((job) => job.id === id))
+          close()
+        }}
+        onClose={close}
+      />
+
+      <div role="status" className={`toast ${undo ? 'toast-on' : ''}`}>
+        {undo && (
+          <>
+            <span className="min-w-0 flex-1 truncate">Applied: {undo.title}</span>
+            <button type="button" onClick={() => tickRow(undo, false)} className="min-h-12 flex-none px-3 font-bold text-toast-link">
+              Undo
+            </button>
+          </>
+        )}
+      </div>
     </>
   )
 }

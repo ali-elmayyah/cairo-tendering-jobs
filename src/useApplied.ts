@@ -1,33 +1,39 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { today } from './dates'
 
 const storageKey = 'applied-jobs'
 
-function load(): Set<string> {
+/** Job id to the day it was ticked. The day is empty for ticks saved before days were kept. */
+type Applied = Record<string, string>
+
+function load(): Applied {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
-    return new Set(Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [])
+    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
+    // The first version of the page saved a plain list of ids.
+    if (Array.isArray(saved)) return Object.fromEntries(saved.map((id) => [String(id), '']))
+    return saved && typeof saved === 'object' ? (saved as Applied) : {}
   } catch {
-    return new Set()
+    return {}
   }
 }
 
 export function useApplied() {
-  const [applied, setApplied] = useState(load)
+  const [applied, setAll] = useState(load)
 
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify([...applied]))
+      localStorage.setItem(storageKey, JSON.stringify(applied))
     } catch {
       // Private browsing can block storage. The page still works for this visit.
     }
   }, [applied])
 
-  const toggle = (id: string) =>
-    setApplied((current) => {
-      const next = new Set(current)
-      if (!next.delete(id)) next.add(id)
-      return next
+  const setApplied = useCallback((id: string, on: boolean) => {
+    setAll((current) => {
+      const { [id]: _removed, ...rest } = current
+      return on ? { ...rest, [id]: today() } : rest
     })
+  }, [])
 
-  return { applied, toggle }
+  return { applied, setApplied }
 }
