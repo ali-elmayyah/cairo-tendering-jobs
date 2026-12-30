@@ -7,8 +7,8 @@
   --color-line: #d5deef;
   --color-ink: #10204a;
   --color-ink-soft: #4d5c80;
-  --color-head: #ffc62b;
-  --color-head-ink: #10204a;
+  --color-head: #1a3478;
+  --color-head-ink: #ffffff;
   --color-action: #1b4fe0;
   --color-action-hover: #1540bd;
   --color-action-ink: #ffffff;
@@ -17,7 +17,7 @@
   --color-leaf: #0b7550;
   --color-toast: #10204a;
   --color-toast-ink: #ffffff;
-  --color-toast-link: #ffc62b;
+  --color-toast-link: #a9c1ff;
   --font-sans: 'Roboto Condensed Variable', 'Roboto Condensed';
 }
 
@@ -35,9 +35,9 @@
     --color-ink: #edf2ff;
     --color-ink-soft: #a8b7da;
     --color-head: #142148;
-    --color-head-ink: #ffcb3d;
-    --color-action: #ffcb3d;
-    --color-action-hover: #ffda75;
+    --color-head-ink: #ffffff;
+    --color-action: #9db8ff;
+    --color-action-hover: #bccfff;
     --color-action-ink: #10204a;
     --color-link: #a9c1ff;
     --color-urgent: #ff9a85;
@@ -120,7 +120,7 @@
     height: 1.125rem;
     flex: 1;
     border-radius: 2px;
-    background: color-mix(in srgb, var(--color-head-ink) 16%, transparent);
+    background: color-mix(in srgb, var(--color-head-ink) 24%, transparent);
     transition: background-color 400ms var(--ease);
   }
   .cell-on {
