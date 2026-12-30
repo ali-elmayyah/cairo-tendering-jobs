@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { checkedOn, groups, jobs, type Job } from './jobs'
+import { Sunrise } from './Sunrise'
 
 const storageKey = 'applied-jobs'
 const day = 86_400_000
@@ -18,89 +19,92 @@ function loadApplied(): Set<string> {
   }
 }
 
-function Transformer() {
-  return (
-    <svg viewBox="0 0 44 76" className="block h-[76px] w-11" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="3">
-        <circle cx="14" cy="24" r="12.5" />
-        <circle cx="14" cy="42" r="12.5" />
-      </g>
-      <path d="M14 0v11.5M14 54.5V76" stroke="currentColor" strokeWidth="4" />
-    </svg>
-  )
-}
-
-function Breaker({ closed }: { closed: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 64 24"
-      className={`absolute left-0 top-[22px] h-6 w-16 overflow-visible max-sm:left-[3.5px] max-sm:w-12 ${closed ? 'is-closed text-live' : 'text-ink'}`}
-      aria-hidden="true"
-    >
-      <path d="M14 12h12M48 12h16" stroke="currentColor" strokeWidth="3" />
-      <line className="blade" x1="26" y1="12" x2="48" y2="12" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="14" cy="12" r="5" fill="var(--color-ink)" />
-      <circle cx="48" cy="12" r="3" fill="currentColor" />
-    </svg>
-  )
+function Emoji({ children }: { children: string }) {
+  return <span aria-hidden="true">{children}</span>
 }
 
 function Closing({ iso }: { iso: string }) {
   const left = daysLeft(iso)
-  if (left < 0) return <span className="font-semibold">Closed {formatDate(iso)}</span>
+  if (left < 0) return <span className="font-semibold text-ink">Closed {formatDate(iso)}</span>
   if (left <= 30)
-    return <span className="rounded-sm bg-warning px-1.5 py-0.5 font-semibold text-ink">Closes {formatDate(iso)}</span>
+    return (
+      <span className="rounded-full bg-sunlight px-2.5 py-0.5 font-semibold text-ink">
+        <Emoji>⏰</Emoji> Closes {formatDate(iso)}
+      </span>
+    )
   return <span>Closes {formatDate(iso)}</span>
 }
 
-function JobRow({ job, applied, onToggle }: { job: Job; applied: boolean; onToggle: () => void }) {
+function JobCard({ job, applied, onToggle }: { job: Job; applied: boolean; onToggle: () => void }) {
   return (
-    <li className="relative pb-5 pl-12 sm:pl-16">
-      <Breaker closed={applied} />
-      <article className={`border-l-4 bg-plate px-4 py-5 sm:px-6 ${applied ? 'border-live' : 'border-ink'}`}>
-        <h3 className="text-2xl font-bold leading-tight">{job.title}</h3>
-        <p className="mt-1 text-lg">
-          {job.employer}, {job.place}
-        </p>
-        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-base text-ink-soft">
-          <span>{job.posted ? `Posted ${formatDate(job.posted)}` : 'No posting date'}</span>
-          {job.closes && <Closing iso={job.closes} />}
-        </p>
-        <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-          <div>
-            <dt className="font-bold">Why it fits</dt>
-            <dd>{job.fit}</dd>
-          </div>
-          <div>
-            <dt className="font-bold">Be ready for</dt>
-            <dd>{job.gap}</dd>
-          </div>
-        </dl>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <a
-            href={job.url}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`Open the job page: ${job.title}, ${job.employer}`}
-            className="inline-flex min-h-12 items-center bg-ink px-4 sm:px-5 font-semibold text-plate hover:bg-[#244159]"
-          >
-            Open job
-          </a>
-          <button
-            type="button"
-            aria-pressed={applied}
-            aria-label={`Applied to ${job.title}, ${job.employer}`}
-            onClick={onToggle}
-            className={`min-h-12 cursor-pointer border-2 px-4 sm:px-5 font-semibold ${
-              applied ? 'border-live bg-live text-plate' : 'border-ink hover:bg-enclosure'
-            }`}
-          >
-            {applied ? 'Applied' : 'Mark as applied'}
-          </button>
-        </div>
-      </article>
+    <li className={`flex flex-col rounded-3xl p-5 sm:p-6 ${applied ? 'bg-leaf-light' : 'bg-white'}`}>
+      <h3 className="text-[1.625rem] font-bold leading-[1.1]">{job.title}</h3>
+      <p className="mt-2 text-lg font-medium">{job.employer}</p>
+      <p className="text-ink-soft">
+        <Emoji>📍</Emoji> {job.place}
+      </p>
+
+      {!applied && (
+        <>
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-ink-soft">
+            <span>{job.posted ? `Posted ${formatDate(job.posted)}` : 'No posting date'}</span>
+            {job.closes && <Closing iso={job.closes} />}
+          </p>
+          <dl className="mt-4 space-y-3">
+            <div>
+              <dt className="font-bold">
+                <Emoji>💚</Emoji> Why it fits you
+              </dt>
+              <dd>{job.fit}</dd>
+            </div>
+            <div>
+              <dt className="font-bold">
+                <Emoji>💪</Emoji> Be ready for
+              </dt>
+              <dd>{job.gap}</dd>
+            </div>
+          </dl>
+        </>
+      )}
+
+      <div className="mt-auto grid grid-cols-2 gap-3 pt-5">
+        <a
+          href={job.url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Open job: ${job.title}, ${job.employer}`}
+          className={`inline-flex min-h-13 items-center justify-center rounded-2xl px-3 text-lg font-semibold ${
+            applied ? 'text-leaf underline underline-offset-4' : 'bg-night text-white hover:bg-[#24457f]'
+          }`}
+        >
+          Open job
+        </a>
+        <button
+          type="button"
+          aria-pressed={applied}
+          aria-label={`Applied to ${job.title}, ${job.employer}`}
+          onClick={onToggle}
+          className={`min-h-13 cursor-pointer rounded-2xl px-3 text-lg font-semibold ${
+            applied ? 'bg-leaf text-white' : 'bg-day text-ink hover:bg-[#dbe6f8]'
+          }`}
+        >
+          {applied ? (
+            <>
+              Applied <Emoji>🎉</Emoji>
+            </>
+          ) : (
+            'I applied'
+          )}
+        </button>
+      </div>
     </li>
   )
+}
+
+function progressText(count: number) {
+  if (count === 0) return 'Tap “I applied” on a job and watch the sun rise.'
+  if (count === jobs.length) return 'You applied to all of them. Full sun!'
+  return `${count} of ${jobs.length} done. The sun is rising.`
 }
 
 export default function App() {
@@ -122,63 +126,79 @@ export default function App() {
     })
 
   const count = jobs.filter((job) => applied.has(job.id)).length
+  const shown = groups
+    .map((group) => ({ ...group, list: jobs.filter((job) => job.group === group.id) }))
+    .filter((group) => group.list.length > 0)
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-8 lg:grid lg:grid-cols-[20rem_1fr] lg:gap-14 lg:pt-16">
-      <header className="lg:sticky lg:top-16 lg:self-start">
-        <h1 className="text-5xl font-extrabold leading-[0.98] tracking-tight sm:text-6xl">
-          {jobs.length} jobs worth applying to
-        </h1>
-        <p className="mt-5 max-w-[34ch] text-xl leading-snug">
-          Project, proposal and tendering roles in Greater Cairo, plus remote work you can do from Egypt.
-        </p>
-        <p className="mt-5 text-xl font-bold" aria-live="polite">
-          {count === 0 ? 'None applied to yet' : `${count} of ${jobs.length} applied to`}
-        </p>
-        <p className="mt-1 max-w-[38ch] text-base text-ink-soft">
-          Mark a job as applied and its switch closes. Your marks stay in this browser only.
-        </p>
+    <>
+      <header className="sky overflow-hidden">
+        <div className="relative mx-auto max-w-5xl lg:min-h-[30rem]">
+          <div className="px-5 pt-12 text-white sm:px-8 lg:max-w-[38rem] lg:pt-16">
+            <h1 className="text-[3.5rem] font-extrabold leading-[0.95] tracking-tight sm:text-7xl">
+              Hello Menna <Emoji>👋</Emoji>
+            </h1>
+            <p className="mt-4 max-w-[30ch] text-[1.375rem] leading-snug">
+              Here are {jobs.length} jobs that fit you. The best ones are at the top.
+            </p>
+            <p className="mt-3 max-w-[34ch] text-lg" aria-live="polite">
+              {progressText(count)} <Emoji>☀️</Emoji>
+            </p>
+          </div>
+          <Sunrise progress={count / jobs.length} />
+        </div>
       </header>
 
-      <main className="mt-8 lg:mt-0">
-        <Transformer />
-        <div className="relative before:absolute before:bottom-0 before:left-[11px] before:top-0 before:w-1.5 before:bg-ink">
-          {groups.map((group) => {
-            const list = jobs.filter((job) => job.group === group.id)
-            if (list.length === 0) return null
-            return (
-              <section key={group.id} aria-labelledby={group.id} className="pt-6">
-                <div className="pb-5 pl-12 sm:pl-16">
-                  <h2 id={group.id} className="text-3xl font-extrabold leading-tight">
-                    {group.name}
-                  </h2>
-                  <p className="text-ink-soft">{group.note}</p>
-                </div>
-                <ul>
-                  {list.map((job) => (
-                    <JobRow key={job.id} job={job} applied={applied.has(job.id)} onToggle={() => toggle(job.id)} />
-                  ))}
-                </ul>
-              </section>
-            )
-          })}
-        </div>
+      <nav aria-label="Job groups" className="sticky top-0 z-10 bg-day">
+        <ul className="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] sm:px-8">
+          {shown.map((group) => (
+            <li key={group.id}>
+              <a
+                href={`#${group.id}`}
+                className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full bg-white px-2.5 text-base font-semibold sm:px-4 sm:text-lg hover:bg-[#dbe6f8]"
+              >
+                <Emoji>{group.emoji}</Emoji> {group.name}
+                <span className="hidden font-normal text-ink-soft sm:inline">{group.list.length}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
-        <section aria-labelledby="before" className="mt-10 max-w-[62ch] pl-12 sm:pl-16">
-          <h2 id="before" className="text-3xl font-extrabold leading-tight">
-            Before you apply
+      <main className="mx-auto max-w-5xl px-4 pb-16 sm:px-8">
+        {shown.map((group) => (
+          <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`} className="pt-7">
+            <h2 id={`${group.id}-title`} className="px-1 text-4xl font-extrabold leading-tight tracking-tight">
+              {group.name} <Emoji>{group.emoji}</Emoji>
+            </h2>
+            <p className="px-1 text-ink-soft">{group.note}</p>
+            <ul className="mt-4 grid gap-4 md:grid-cols-2">
+              {group.list.map((job) => (
+                <JobCard key={job.id} job={job} applied={applied.has(job.id)} onToggle={() => toggle(job.id)} />
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        <section aria-labelledby="tips" className="mt-12 rounded-3xl bg-night px-6 py-8 text-white sm:px-8">
+          <h2 id="tips" className="text-3xl font-extrabold leading-tight">
+            Before you apply <Emoji>💡</Emoji>
           </h2>
-          <ul className="mt-4 list-disc space-y-3 pl-5">
-            <li>If a job asks for 2 years and you are a few months short, apply anyway.</li>
-            <li>For tendering jobs, move your tenders and proposals to the first page of your CV.</li>
+          <ul className="mt-4 max-w-[62ch] space-y-3">
+            <li>A few months short of the experience they ask for? Apply anyway.</li>
+            <li>For tendering jobs, put your tenders and proposals on the first page of your CV.</li>
             <li>Never pay a fee to apply, interview or be hired.</li>
           </ul>
-          <p className="mt-6 text-base text-ink-soft">
-            Job pages checked on {formatDate(checkedOn)} 2026. A job can close at any time, so read the page before you
-            apply.
+          <p className="mt-7 text-2xl font-bold">
+            Good luck, Menna! <Emoji>🍀</Emoji>
           </p>
         </section>
+
+        <p className="mt-6 max-w-[62ch] px-1 text-base text-ink-soft">
+          Job pages checked on {formatDate(checkedOn)} 2026. A job can close at any time, so read the page first. What
+          you mark as applied is saved only in this browser.
+        </p>
       </main>
-    </div>
+    </>
   )
 }
