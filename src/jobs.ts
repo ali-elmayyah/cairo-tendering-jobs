@@ -58,6 +58,18 @@ export const jobs: Job[] = [
     url: 'https://wuzzuf.net/jobs/p/gfwzbmbgh6dt-project-engineer-irsc-cairo-egypt',
   },
   {
+    id: 'jll-req522706',
+    group: 'next',
+    title: 'MEP Executive, Malls',
+    employer: 'JLL',
+    place: 'Cairo',
+    posted: '2026-11-30',
+    closes: '2026-12-31',
+    fit: 'Asks for 1 to 3 years. Reviewing drawings and submittals, following up contractors, keeping project records.',
+    gap: 'Shopping mall fit-out, HVAC and plumbing. Asks for an electrical or mechanical degree.',
+    url: 'https://jll.wd1.myworkdayjobs.com/jllcareers/job/Cairo-EGY/Junior-Fit-Out-Coordinator--MEP----Shopping-Malls_REQ522706',
+  },
+  {
     id: 'ugi-powzhmmtor1y',
     group: 'next',
     title: 'Electrical & Tender Engineer',
