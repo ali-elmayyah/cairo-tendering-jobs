@@ -80,7 +80,7 @@ export default function App() {
             Hello Menna <span aria-hidden="true">👋</span>
           </h1>
           <p className="mt-4 max-w-[30ch] text-[1.375rem] leading-snug">
-            Here are {jobs.length} jobs that fit you. The best ones are at the top.
+            Here are {jobs.length} jobs for you. The best ones are at the top.
           </p>
           <p className="mt-4 text-lg font-semibold text-sun" aria-live="polite">
             {count === 0 ? 'Tick each job once you apply.' : `You applied to ${count} of ${jobs.length}.`}
