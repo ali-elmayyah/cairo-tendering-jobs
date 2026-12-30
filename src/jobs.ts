@@ -523,7 +523,7 @@ export const jobs: Job[] = [
     place: 'Remote from Egypt',
     posted: '2026-12-21',
     fit: 'Solar design drawings and single-line diagrams in AutoCAD.',
-    gap: 'Be ready to show solar designs you have worked on.',
+    gap: 'Showing solar designs you have worked on.',
     url: 'https://www.careers-page.com/premier-service-recruitment/job/RYW37R5R',
   },
 ]
