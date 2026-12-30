@@ -1,23 +1,12 @@
-import { useEffect, useState } from 'react'
 import { checkedOn, groups, jobs, type Job } from './jobs'
-import { Sunrise } from './Sunrise'
+import { statuses, useMarks, type Status } from './status'
 
-const storageKey = 'applied-jobs'
 const day = 86_400_000
 
 const formatDate = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
 
 const daysLeft = (iso: string) => Math.ceil((new Date(`${iso}T23:59:59`).getTime() - Date.now()) / day)
-
-function loadApplied(): Set<string> {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
-    return new Set(Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [])
-  } catch {
-    return new Set()
-  }
-}
 
 function Emoji({ children }: { children: string }) {
   return <span aria-hidden="true">{children}</span>
@@ -35,16 +24,19 @@ function Closing({ iso }: { iso: string }) {
   return <span>Closes {formatDate(iso)}</span>
 }
 
-function JobCard({ job, applied, onToggle }: { job: Job; applied: boolean; onToggle: () => void }) {
+function JobCard({ job, status, onMark }: { job: Job; status?: Status; onMark: (status: Status) => void }) {
+  const current = statuses.find((option) => option.id === status)
+  const labelId = `${job.id}-mark`
+
   return (
-    <li className={`flex flex-col rounded-3xl p-5 sm:p-6 ${applied ? 'bg-leaf-light' : 'bg-white'}`}>
+    <li className={`flex flex-col rounded-3xl p-5 sm:p-6 ${current?.card ?? 'bg-white'}`}>
       <h3 className="text-[1.625rem] font-bold leading-[1.1]">{job.title}</h3>
       <p className="mt-2 text-lg font-medium">{job.employer}</p>
       <p className="text-ink-soft">
         <Emoji>📍</Emoji> {job.place}
       </p>
 
-      {!applied && (
+      {status !== 'skipped' && (
         <>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base text-ink-soft">
             <span>{job.posted ? `Posted ${formatDate(job.posted)}` : 'No posting date'}</span>
@@ -67,85 +59,73 @@ function JobCard({ job, applied, onToggle }: { job: Job; applied: boolean; onTog
         </>
       )}
 
-      <div className="mt-auto grid grid-cols-2 gap-3 pt-5">
-        <a
-          href={job.url}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Open job: ${job.title}, ${job.employer}`}
-          className={`inline-flex min-h-13 items-center justify-center rounded-2xl px-3 text-lg font-semibold ${
-            applied ? 'text-leaf underline underline-offset-4' : 'bg-night text-white hover:bg-[#24457f]'
-          }`}
-        >
-          Open job
-        </a>
-        <button
-          type="button"
-          aria-pressed={applied}
-          aria-label={`Applied to ${job.title}, ${job.employer}`}
-          onClick={onToggle}
-          className={`min-h-13 cursor-pointer rounded-2xl px-3 text-lg font-semibold ${
-            applied ? 'bg-leaf text-white' : 'bg-day text-ink hover:bg-[#dbe6f8]'
-          }`}
-        >
-          {applied ? (
-            <>
-              Applied <Emoji>🎉</Emoji>
-            </>
-          ) : (
-            'I applied'
-          )}
-        </button>
+      <div className="mt-auto pt-5">
+        {status !== 'skipped' && (
+          <a
+            href={job.url}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Open job: ${job.title}, ${job.employer}`}
+            className="flex min-h-13 items-center justify-center rounded-2xl bg-night px-4 text-lg font-semibold text-white hover:bg-[#24457f]"
+          >
+            Open job
+          </a>
+        )}
+        <p id={labelId} className="mt-4 font-bold">
+          Mark as
+        </p>
+        <div role="group" aria-labelledby={labelId} className="mt-2 grid grid-cols-2 gap-2">
+          {statuses.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={option.id === status}
+              onClick={() => onMark(option.id)}
+              className={`min-h-12 cursor-pointer rounded-2xl px-2 font-semibold ${
+                option.id === status ? option.on : 'bg-day text-ink hover:bg-[#dbe6f8]'
+              }`}
+            >
+              <Emoji>{option.emoji}</Emoji> {option.name}
+            </button>
+          ))}
+        </div>
       </div>
     </li>
   )
 }
 
-function progressText(count: number) {
-  if (count === 0) return 'Tap “I applied” on a job and watch the sun rise.'
-  if (count === jobs.length) return 'You applied to all of them. Full sun!'
-  return `${count} of ${jobs.length} done. The sun is rising.`
-}
-
 export default function App() {
-  const [applied, setApplied] = useState(loadApplied)
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify([...applied]))
-    } catch {
-      // Private browsing can block storage. The page still works for this visit.
-    }
-  }, [applied])
-
-  const toggle = (id: string) =>
-    setApplied((current) => {
-      const next = new Set(current)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
-
-  const count = jobs.filter((job) => applied.has(job.id)).length
+  const { marks, mark } = useMarks()
+  const totals = statuses
+    .map((status) => ({ ...status, count: jobs.filter((job) => marks[job.id] === status.id).length }))
+    .filter((status) => status.count > 0)
   const shown = groups
     .map((group) => ({ ...group, list: jobs.filter((job) => job.group === group.id) }))
     .filter((group) => group.list.length > 0)
 
   return (
     <>
-      <header className="sky overflow-hidden">
-        <div className="relative mx-auto max-w-5xl lg:min-h-[30rem]">
-          <div className="px-5 pt-12 text-white sm:px-8 lg:max-w-[38rem] lg:pt-16">
-            <h1 className="text-[3.5rem] font-extrabold leading-[0.95] tracking-tight sm:text-7xl">
-              Hello Menna <Emoji>👋</Emoji>
-            </h1>
-            <p className="mt-4 max-w-[30ch] text-[1.375rem] leading-snug">
-              Here are {jobs.length} jobs that fit you. The best ones are at the top.
-            </p>
-            <p className="mt-3 max-w-[34ch] text-lg" aria-live="polite">
-              {progressText(count)} <Emoji>☀️</Emoji>
-            </p>
+      <header className="bg-night text-white">
+        <div className="mx-auto max-w-5xl px-5 pb-9 pt-12 sm:px-8 sm:pb-12 sm:pt-16">
+          <h1 className="text-[3.5rem] font-extrabold leading-[0.95] tracking-tight sm:text-7xl">
+            Hello Menna <Emoji>👋</Emoji>
+          </h1>
+          <p className="mt-4 max-w-[30ch] text-[1.375rem] leading-snug">
+            Here are {jobs.length} jobs that fit you. The best ones are at the top.
+          </p>
+          <div aria-live="polite" className="mt-5">
+            {totals.length === 0 ? (
+              <p className="text-lg">Mark each job as you go, so you know where you stand.</p>
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {totals.map((status) => (
+                  <li key={status.id} className="rounded-full bg-white px-3.5 py-1.5 font-semibold text-ink">
+                    <Emoji>{status.emoji}</Emoji> {status.name}: {status.count}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <Sunrise progress={count / jobs.length} />
         </div>
       </header>
 
@@ -174,7 +154,7 @@ export default function App() {
             <p className="px-1 text-ink-soft">{group.note}</p>
             <ul className="mt-4 grid gap-4 md:grid-cols-2">
               {group.list.map((job) => (
-                <JobCard key={job.id} job={job} applied={applied.has(job.id)} onToggle={() => toggle(job.id)} />
+                <JobCard key={job.id} job={job} status={marks[job.id]} onMark={(status) => mark(job.id, status)} />
               ))}
             </ul>
           </section>
@@ -195,8 +175,8 @@ export default function App() {
         </section>
 
         <p className="mt-6 max-w-[62ch] px-1 text-base text-ink-soft">
-          Job pages checked on {formatDate(checkedOn)} 2026. A job can close at any time, so read the page first. What
-          you mark as applied is saved only in this browser.
+          Job pages checked on {formatDate(checkedOn)} 2026. A job can close at any time, so read the page first. Your
+          marks are saved only in this browser.
         </p>
       </main>
     </>

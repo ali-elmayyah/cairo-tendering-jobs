@@ -1,7 +1,6 @@
 @import 'tailwindcss';
 
 @theme {
-  /* Early morning in Cairo. */
   --color-night: #17305f;
   --color-day: #edf3fc;
   --color-ink: #16264a;
@@ -10,6 +9,8 @@
   --color-sunlight: #fff0c9;
   --color-leaf: #0b7550;
   --color-leaf-light: #def5ea;
+  --color-violet: #6941a5;
+  --color-violet-light: #eee6fb;
   --font-sans: 'Roboto Condensed Variable', 'Roboto Condensed';
 }
 
@@ -42,20 +43,8 @@
   }
 }
 
-/* Stops are measured from the horizon, so the text always sits on dark sky. */
-.sky {
-  background: linear-gradient(to top, #ffcf8f 40px, #f6a59a 95px, #a678b4 160px, #41589f 235px, #17305f 380px);
-}
-
-.sun {
-  transition: transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  .sun {
-    transition: none;
   }
 }
